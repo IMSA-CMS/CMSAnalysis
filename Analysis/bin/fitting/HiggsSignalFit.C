@@ -21,7 +21,7 @@ const int minData = 500;
 const double xMin = 0;
 const double xMax = 2000;
 
-const std::string fitHistsName = "H++SignalFits.root";
+const std::string fitHistsName = "H++SignalFitspearsonTypeIV.root";
 const std::string fitParameterValueFile = "H++SignalFunctions.txt";
 const std::string parameterFits = "H++SignalParameterFits.root";
 const std::string parameterFunctions = "H++SignalParameterFunctions.txt";
@@ -46,6 +46,10 @@ void HiggsSignalFit()
             {
                 continue;
             }
+            if (channel->getName() != "eeee")
+            {
+                continue;
+            }
             for (const auto &genSim : HiggsCompleteAnalysis::genSimDecays)
             {
                 bool ok = fitChannel(*channel, fitter, histType, genSim);
@@ -55,15 +59,15 @@ void HiggsSignalFit()
                 }
 
                 // Fit systematics
-                for (const auto &systName : systs)
-                {
-                    for (const auto &systType : {ScaleFactor::SystematicType::Down, ScaleFactor::SystematicType::Up})
-                    {
-                        auto systHistType = histType;
-                        systHistType.setSystematic(systType, systName);
-                        fitChannel(*channel, fitter, systHistType, genSim);
-                    }
-                }
+                // for (const auto &systName : systs)
+                // {
+                //     for (const auto &systType : {ScaleFactor::SystematicType::Down, ScaleFactor::SystematicType::Up})
+                //     {
+                //         auto systHistType = histType;
+                //         systHistType.setSystematic(systType, systName);
+                //         fitChannel(*channel, fitter, systHistType, genSim);
+                //     }
+                // }
             }
         }
     }
@@ -116,7 +120,7 @@ bool fitChannel(const Channel &channel, Fitter &fitter, const HistVariable &hist
     const double maxBinPctAvg = maxBinPctSum / n;
     const FitFunction::FunctionType funcType = (-1.5 < skewAvg && 60 * maxBinPctAvg - skewAvg > 0.9)
                                                    ? FitFunction::FunctionType::DoubleGaussian
-                                                   : FitFunction::FunctionType::DoubleSidedCrystalBall;
+                                                   : FitFunction::FunctionType::PearsonTypeIV;
 
     std::unordered_map<std::string, double> massValues;
     std::unordered_map<std::string, TH1 *> histogramMap;

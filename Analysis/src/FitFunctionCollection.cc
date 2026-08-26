@@ -121,7 +121,7 @@ void FitFunctionCollection::saveFunctions(const std::string &fileName, bool appe
 
 // }
 
-std::vector<FitFunction> alphabetizeParameters(std::vector<FitFunction> fitFunctions)
+std::vector<FitFunction> alphabetizeParSpecificameters(std::vector<FitFunction> fitFunctions)
 {
     std::vector<std::string> parameterNames;
     std::vector<FitFunction> alphabetizedFunctions;

@@ -104,6 +104,12 @@ void Fitter::fitFunctions(std::unordered_map<std::string, TH1 *> &histograms)
         case FitFunction::FunctionType::GausLogPowerNorm:
             fitGausLogPowerNorm(histogram, func);
             break;
+        case FitFunction::FunctionType::PearsonTypeIV:
+            fitPearson(histogram, func);
+            break;
+        case FitFunction::FunctionType::Voigt:
+            fitVoigt(histogram, func);
+            break;
         }
 
         auto *inner = func.getFunction();
@@ -145,7 +151,62 @@ void Fitter::fitExpressionFormula(TH1 *histogram, FitFunction &fitFunction)
         histogram->Fit(fitFunction.getFunction(), "SQRWIDTH", "", fitFunction.getMin(), fitFunction.getMax());
     gStyle->SetOptFit(1111);
 }
+void Fitter::fitVoigt(TH1 *histogram, FitFunction &fitFunction)
+{
+    TF1 *f1 = fitFunction.getFunction();
+    const double fitMin = fitFunction.getMin();
+    const double fitMax = fitFunction.getMax();
+    const double fitRange = fitMax - fitMin;
 
+    const double mean = histogram->GetMean();
+    const double stdDev = histogram->GetStdDev();
+    const double norm = histogram->Integral("width");
+
+    //sketchy
+    f1->SetParameters(norm/2, mean, stdDev, stdDev);
+    f1->SetParLimits(0, 0.0, norm);
+    f1->SetParLimits(1, fitMin, fitMax);
+    f1->SetParLimits(2, 1e-6, fitRange);
+    f1->SetParLimits(3, 1e-6, fitRange);
+
+    f1->SetNpx(1000);
+
+    histogram->Fit(f1, "SWLQWIDTH", "", fitMin, fitMax);
+
+    gStyle->SetOptFit(1111);
+}
+void Fitter::fitPearson(TH1 *histogram, FitFunction &fitFunction)
+{
+
+    TF1 *f1 = fitFunction.getFunction();
+
+    TFitResultPtr gausResult = histogram->Fit("gaus", "SWLQR", "", fitFunction.getMin(), fitFunction.getMax());
+    auto params = gausResult->Parameters();
+
+    f1->SetNpx(1000);
+    double norm = histogram->Integral(); //("width");
+
+    f1->SetParameters(norm,params[1],params[2], 2.5,2.5);
+    f1->FixParameter(0, norm); 
+    f1->SetParLimits(1, 0, 2000);
+    f1->SetParLimits(2, .5, params[2]*3);
+    f1->SetParLimits(3, 0, 20);
+    f1->SetParLimits(4, .1, 20);
+
+
+    f1->SetRange(fitFunction.getMin(), fitFunction.getMax());
+    f1->SetLineColor(kRed);
+
+    histogram->Fit(f1, "SWLQRBWIDTH");
+    f1->SetParError(6, norm / (sqrt(histogram->GetEntries())));
+
+    gStyle->SetOptFit(111111);
+
+    TPaveStats *st = dynamic_cast<TPaveStats *>(histogram->FindObject("stats"));
+    st->SetX1NDC(0.1);
+    st->SetX2NDC(0.5);
+
+}
 void Fitter::fitDSCB(TH1 *histogram, FitFunction &fitFunction)
 {
     // TCanvas *c2 = new TCanvas(fitFunction.getName().c_str(),fitFunction.getName().c_str(),0,0,1500,500);
