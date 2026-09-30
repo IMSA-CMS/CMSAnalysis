@@ -106,7 +106,6 @@ void HistogramOutputModule::fillHistogram(const std::string &path, const std::st
     auto hist = getHistogram(path, name);
     if (!hist)
         throw std::runtime_error("Argument to getHistogram was not of TH1 type!  Name: " + name + "&! \n");
-    // " and Root type: " + getObject(name)->ClassName());
 
     if (auto hist2D = dynamic_cast<TH2 *>(hist)) // If the hist is 2D hist
     {
@@ -129,38 +128,51 @@ void HistogramOutputModule::fillHistogram(const std::string &path, const std::st
     {
         for (double currentNum : values)
         {
-            // std::cout << "currentNum: " << currentNum << "\n";
-            // std::cout << "Weight: " << weight << "\n";
             hist->Fill(currentNum, weight);
         }
     }
 }
 
+double HistogramOutputModule::eventWeightL(ScaleFactor::SystematicType type, std::shared_ptr<ScaleFactor> scaleFactorToChange) const
+{
+  double weight = 1.0;
+  for (auto scaleFactor : scaleFactors)
+  {
+    if (scaleFactor == scaleFactorToChange)
+    {
+      weight *= scaleFactor->getScaleFactor(getInput(), type);
+    }
+    else
+    {
+      weight *= scaleFactor->getScaleFactor(getInput());
+    }
+  }
+  return weight;
+  
+}
+
 bool HistogramOutputModule::process()
 {
-    // std::cout << "HistOutMod running \n";
+    double weight = eventWeightL();
+    std::unordered_map<std::shared_ptr<ScaleFactor>, std::pair<double, double>> systematicWeights;
+
+    for (auto scaleFactor : scaleFactors)
+    {
+        if (scaleFactor->hasUncertainty())
+        {
+            systematicWeights[scaleFactor] = std::make_pair(eventWeightL(ScaleFactor::SystematicType::Up, scaleFactor), eventWeightL(ScaleFactor::SystematicType::Down, scaleFactor));
+        }
+    }
+
     for (const auto &hist : histograms)
     {
-        bool draw = hist->shouldDraw(); // call the shouldDraw function so we can
-                                        // call process on the FilterModules
-        // 2/2/2023 investigating shouldDraw problem, this comment is just a placeholder
+        bool draw = hist->shouldDraw(); 
 
         if (!draw)
         {
             continue;
         }
 
-
-
-        // Fill the histogram if shouldDraw(event) (draw) returns true
-        // if (draw) {
-        // for (double value : hist->value())
-        // {
-        //   std::cout << hist->getFilteredName() << " has " << value << "\n";
-        // }
-        // std::cout << "Module particle size: " <<
-        // getInput()->getParticles(EventInput::RecoLevel::Reco).getNumParticles() << "\n"; std::cout <<
-        // "HistOutputModule event input: " << getInput() <<std::endl;
         auto value = hist->value();
                 // If the histogram doesn't exist, make it
 
@@ -172,17 +184,20 @@ bool HistogramOutputModule::process()
         {
             makeHistogram(hist);
         }
-        fillHistogram(getFilterPath(), hist->getName(), value, hist->eventWeight());
+        fillHistogram(getFilterPath(), hist->getName(), value, weight);
         for (const auto &scaleFactor : hist->getScaleFactors())
         {
-            fillHistogram(scaleFactor->getName() + "_Up/" + getFilterPath(), hist->getName(), value,
-                          hist->eventWeight(ScaleFactor::SystematicType::Up, scaleFactor));
-            // std::cout << "UP eventWeight: " << hist->eventWeight(ScaleFactor::SystematicType::Up, scaleFactor) <<
-            // "\n";
-            fillHistogram(scaleFactor->getName() + "_Down/" + getFilterPath(), hist->getName(), value,
-                          hist->eventWeight(ScaleFactor::SystematicType::Down, scaleFactor));
-            // std::cout << "DOWN eventWeight: " << hist->eventWeight(ScaleFactor::SystematicType::Down,
-            // scaleFactor) << "\n";
+            if (scaleFactor->hasUncertainty())
+            {
+                fillHistogram(scaleFactor->getName() + "_Up/" + getFilterPath(), hist->getName(), value,
+                                systematicWeights[scaleFactor].first); //*
+                // std::cout << "UP eventWeight: " << hist->eventWeightL(ScaleFactor::SystematicType::Up, scaleFactor) <<
+                // "\n";
+                fillHistogram(scaleFactor->getName() + "_Down/" + getFilterPath(), hist->getName(), value,
+                                systematicWeights[scaleFactor].second); //*
+                // std::cout << "DOWN eventWeight: " << hist->eventWeight(ScaleFactor::SystematicType::Down,
+                // scaleFactor) << "\n";
+            }
         }
     }
     return true;
