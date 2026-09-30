@@ -18,13 +18,14 @@ class SimpleEstimator : public Estimator
 			isData(data), isBranchingRatioFixer(branchingRatioFixer) {}
 		double getExpectedYield(const SingleProcess* process, const HistVariable& dataType) const override;
 		double getBranchingRatioFixer() const { return isBranchingRatioFixer; }
-
+		
+		static inline bool verbose = false;
 	private:
 		const std::shared_ptr<CrossSectionReader> reader;
 		double luminosity;
 		double scaleFactor;
 		bool isData;
-		double isBranchingRatioFixer;
+		double branchingRatioFixer;
 };	
 
 

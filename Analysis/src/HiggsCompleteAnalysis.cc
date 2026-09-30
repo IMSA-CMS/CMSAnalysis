@@ -44,9 +44,9 @@ const double lumi = 137.94;
 constexpr auto bgFilePath = "/uscms/home/bhenning/nobackup/HiggsReprocessing/";
 constexpr auto signalFilePath = "/uscms/home/bhenning/nobackup/HiggsReprocessing/";
 constexpr auto dataFilePath = "/uscms/home/bhenning/nobackup/030426HiggsData/";
-const auto signalParamPath = Utility::getBasePath() + "Analysis/bin/fitting/H++SignalParameterFunctions.txt";
+const auto signalParamPath = "/uscms/home/hchen2/analysis/CMSSW_15_0_4/src/CMSAnalysis/Analysis/bin/fitting/H++SignalParameterFunctions.txt";
 const auto bgParamPath =
-    "/uscms/home/kprasad/cmsReleaseArea/CMSSW_15_0_4/src/CMSAnalysis/Analysis/bin/fitting/H++BackgroundFunctions.txt";
+    "/uscms/home/hchen2/analysis/CMSSW_15_0_4/src/CMSAnalysis/Analysis/bin/fitting/H++BackgroundFunctions.txt";
 
 double HiggsCompleteAnalysis::getBranchingRatio(const std::string &channel) const
 {
@@ -78,7 +78,7 @@ HiggsCompleteAnalysis::HiggsCompleteAnalysis() :
     // filePath is shared between most files. The rest of the filePath to a given file is still given when making
 
     auto reader = std::make_shared<CrossSectionReader>(
-        "/uscms/homes/p/pdong/work/analysis/CMSSW_15_0_4/src/CMSAnalysis/DataCollection/bin/crossSections.txt");
+        "/uscms/homes/p/pdong/work/analysis/CMSSW_16_0_0/src/CMSAnalysis/DataCollection/bin/crossSections.txt");
 
     // auto signalParams = FitFunctionCollection::loadFunctions(signalParamPath);
 
@@ -146,64 +146,52 @@ HiggsCompleteAnalysis::HiggsCompleteAnalysis() :
         {
             std::vector<std::shared_ptr<Process>> processes;
             std::map<int, std::shared_ptr<Process>> signalProcesses;
-
+            
             const std::string modeLabel = zSelection ? "_ZPeak" : "";
             const auto channelName = recoDecay + modeLabel;
 
             for (const double massTarget : massTargets)
             {
-                auto higgsMassGroup = std::make_shared<Process>("Higgs Signal " + std::to_string((int)massTarget), 1);
+                // not really sure why we need this process at all
+                // auto higgsGroupSignal = std::make_shared<Process>("Higgs Group " + recoDecay, 5);
 
+                auto higgsMassGroup = std::make_shared<Process>("Higgs Signal " + std::to_string((int)massTarget), 1);
+                    
                 for (const auto &genSimDecay : genSimDecays)
                 {
-                    auto histMapperLowMass =
-                        std::make_shared<HiggsHistNameFinder>(recoDecay, genSimDecay, zSelection, true);
-                    auto histMapperHighMass =
-                        std::make_shared<HiggsHistNameFinder>(recoDecay, genSimDecay, zSelection, false);
 
-                    double branchingRatioFixer = getBranchingRatio(genSimDecay);
+                // auto histVariableToFileMapping = std::make_shared<HiggsHistNameFinder>(recoDecay, genSimDecay, true, zSelection);
+                // auto histMapperLowMass =
+                //         std::make_shared<HiggsHistNameFinder>(recoDecay, genSimDecay, zSelection, true);
+                // auto histMapperHighMass =
+                //         std::make_shared<HiggsHistNameFinder>(recoDecay, genSimDecay, zSelection, false);
 
-                    auto higgsSignal = std::make_shared<Process>(
-                        "Higgs signal " + genSimDecay + " " + std::to_string((int)massTarget), 1);
+                double branchingRatioFixer = getBranchingRatio(genSimDecay);
 
-                    // try
-                    // {
-                    //     for (auto fit : signalParamMap.at(std::tuple(genSimDecay, channelName)))
-                    //     {
-                    //         const auto histVar = std::get<0>(fit);
-                    //         auto params = std::get<1>(fit);
-                    //         // TODO: Make this more robust
-                    //         auto funcType = FitFunction::FunctionType::DoubleSidedCrystalBall;
-                    //         if (params.contains("mul_{2}"))
-                    //         {
-                    //             funcType = FitFunction::FunctionType::DoubleGaussian;
-                    //         }
-                    //         auto func = FitFunction::createFunctionOfType(funcType, "", "", 0, 2000, channelName);
+                auto histVariableToFileMapping =
+                std::make_shared<HiggsHistNameFinder>(recoDecay, genSimDecay, true, zSelection);
 
-                    //         auto *tf1 = func.getFunction();
+                auto higgsProcess =
+                    makeBasicProcess(signalFilePath, "Higgs" + std::to_string((int)massTarget) + ".root",
+                                        "higgs4l" + std::to_string((int)massTarget), reader, luminosity,
+                                        histVariableToFileMapping, false, branchingRatioFixer);
 
-                    //         for (auto param : params)
-                    //         {
-                    //             const auto name = std::get<0>(param);
-                    //             auto fit = std::get<1>(param);
-                    //             const auto *fitTf1 = fit.getFunction();
-                    //             const auto value = fitTf1->Eval(massTarget);
-                    //             tf1->SetParameter(name, value);
-                    //         }
-                    //         higgsSignal->setPlot(histVar, func);
-                    //     }
-                    // }
-                    // catch (std::out_of_range &e)
-                    // {
-                    // }
+                    // auto higgsMassGroup = std::make_shared<Process>("Higgs Signal " + std::to_string((int)massTarget), 1);
+ 
+                    //FIX MERGE FROM HERE
+                    // histVariablesSignal.push_back(HistVariable::sameSignMass(decayName + "__hists/" + decayName + "_Reco
+                    // Same Sign Invariant Mass"));
+                    // histVariablesSignal.push_back(HistVariable(Selector::None,
+                    // HistVariable::VariableType::SameSignInvariantMass));
 
-                    addSingleProcess(higgsSignal, signalFilePath, "Higgs" + std::to_string((int)massTarget) + ".root",
-                                     "higgs4l" + std::to_string((int)massTarget), reader, histMapperLowMass,
-                                     histMapperHighMass, false, branchingRatioFixer);
+                    auto higgsSignal =
+                        std::make_shared<Process>("Higgs signal " + genSimDecay + " " + std::to_string((int)massTarget), 1);
+                    higgsSignal->addProcess(higgsProcess);
+                    
+                    higgsMassGroup->addProcess(higgsProcess);
+
                     processes.push_back(higgsSignal);
-                    addSingleProcess(higgsMassGroup, signalFilePath, "Higgs" + std::to_string((int)massTarget) + ".root",
-                                     "higgs4l" + std::to_string((int)massTarget), reader, histMapperLowMass,
-                                     histMapperHighMass, false, branchingRatioFixer);
+
                 }
                 processes.push_back(higgsMassGroup);
             }
@@ -302,7 +290,13 @@ HiggsCompleteAnalysis::HiggsCompleteAnalysis() :
             //             systematic, true); 
             //         process->addSystematic(sys);
             //     }
-            // }
+            // x}
+
+            std::cout << "Processes for channel " << channelName << ": \n";
+            for (auto process : processes)
+            {
+                std::cout << process->getName() << '\n';
+            }
 
             auto leptonProcesses = std::make_shared<Channel>(channelName, processes);
 
@@ -469,11 +463,11 @@ void HiggsCompleteAnalysis::addParameterizations()
     for (auto& channel : getChannelsProtected())
     {
         const auto channelName = channel->getName();
-        auto matchingSignalFunctions = signalParams.getFunctions("reco", channelName);
+        auto matchingSignalFunctions = signalParams.getFunctions("reco", channelName).getFunctionsMap();
 
         for (auto& fitFunction : matchingSignalFunctions)
         {
-            auto parsed = FitFunction::decodeName(fitFunction.getName());
+            auto parsed = FitFunction::decodeName(fitFunction.second->getName());
             auto projection = parsed["projection"];
             auto genSim = parsed["genSim"];
 
@@ -487,7 +481,7 @@ void HiggsCompleteAnalysis::addParameterizations()
                 {
                     continue;
                 }
-                process->setPlot(histVar, fitFunction);
+                process->setPlot(histVar, fitFunction.second);
             }
         }
     }
@@ -496,11 +490,11 @@ void HiggsCompleteAnalysis::addParameterizations()
     for (auto& channel : getChannelsProtected())
     {
         const auto channelName = channel->getName();
-        auto matchingBgFunctions = bgParams.getFunctions("channel", channelName);
+        auto matchingBgFunctions = bgParams.getFunctions("channel", channelName).getFunctionsMap();
 
         for (auto& fitFunction : matchingBgFunctions)
         {
-            auto parsed = FitFunction::decodeName(fitFunction.getName());
+            auto parsed = FitFunction::decodeName(fitFunction.second->getName());
             auto projection = parsed["projection"];
             auto bgName = parsed["process"];
 
@@ -511,7 +505,7 @@ void HiggsCompleteAnalysis::addParameterizations()
             {
                 continue;
             }
-            process->setPlot(histVar, fitFunction);
+            process->setPlot(histVar, fitFunction.second);
         }
     }
 }
