@@ -29,14 +29,6 @@ class Fitter
     void parameterizeFunctions(std::unordered_map<std::string, double> &xData, const std::string &genSim,
                                const std::string &reco, const std::string &var, const HistVariable &histVar);
 
-    const FitFunctionCollection &getFunctions() const
-    {
-        return functions;
-    }
-    void setFunctions(const FitFunctionCollection &newFunctions)
-    {
-        functions = newFunctions;
-    }
 
   private:
     static void fitExpressionFormula(TH1 *histogram, FitFunction &fitFunction);

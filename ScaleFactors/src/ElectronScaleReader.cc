@@ -1,5 +1,6 @@
 
-#include "CMSAnalysis/Modules/interface/ElectronScaleReader.hh"
+
+#include "CMSAnalysis/ScaleFactors/interface/ElectronScaleReader.hh"
 
 using jsoncollector::Json::Value;
 

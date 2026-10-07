@@ -1,5 +1,5 @@
 #include "CMSAnalysis/Modules/interface/ElectronSystematicEventInput.hh"
-#include "CMSAnalysis/Modules/interface/LeptonScaleFactor.hh"
+#include "CMSAnalysis/ScaleFactors/interface/LeptonScaleFactor.hh"
 
 #include <cmath>
 

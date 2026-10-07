@@ -7,6 +7,7 @@ SystematicEventInput::SystematicEventInput(const EventInterface **eventInterface
 										   ScaleFactor::SystematicType variation2)
 	: AnalyzerEventInput(eventInterface),
 	  variation(variation2)
+	  {}
 
 	  // Return a new Particle with pT multiplied by some "scale"
 	  Particle SystematicEventInput::modifyParticlePt(const Particle &p, double dEscale) const
@@ -44,7 +45,7 @@ ParticleCollection<Particle> SystematicEventInput::getParticles(
 		AnalyzerEventInput::getParticles(level, particleType, includeSpecials);
 
 	// Decide the scale factor based on variation (GET SCALE FACTORS, NEEDS TO BE DONE STILL I THINK)
-	double scale = getScale();
+	double scale = getScale(baseParticles[0]);
 
 	// If nominal, just return the base collection
 	if (scale == 1.0)

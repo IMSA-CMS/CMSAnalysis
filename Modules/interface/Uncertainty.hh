@@ -21,14 +21,14 @@ private:
 };
 
 template <typename T>
-inline Uncertainty::Uncertainty(const EventInterface **eventInterface)
+inline Uncertainty<T>::Uncertainty(const EventInterface **eventInterface)
 {
 	upInput = std::make_unique<T>(eventInterface, ScaleFactor::SystematicType::Up);
 	downInput = std::make_unique<T>(eventInterface, ScaleFactor::SystematicType::Down);
 }
 
 template <typename T>
-inline Uncertainty::Uncertainty(const EventInterface **eventInterface, std::shared_ptr<ScaleFactor> scaleFactor)
+inline Uncertainty<T>::Uncertainty(const EventInterface **eventInterface, std::shared_ptr<ScaleFactor> scaleFactor)
 {
 	upInput = std::make_unique<T>(eventInterface, ScaleFactor::SystematicType::Up, scaleFactor);
 	downInput = std::make_unique<T>(eventInterface, ScaleFactor::SystematicType::Down, scaleFactor);

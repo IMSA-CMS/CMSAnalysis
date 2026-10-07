@@ -16,7 +16,7 @@ class FitFunction
         PowerLaw,
         DoubleGaussian,
         GausLogPowerNorm,
-        PearsonTypeIV,
+        // PearsonTypeIV,
         Voigt,
     };
 
