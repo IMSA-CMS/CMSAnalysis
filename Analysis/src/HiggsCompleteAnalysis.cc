@@ -15,7 +15,7 @@
 #include <cassert>
 #include <map>
 #include <memory>
-#include <stdexcept>
+#include <stdexcept>CMS
 #include <string>
 #include <tuple>
 #include <unordered_map>
@@ -62,7 +62,7 @@ double HiggsCompleteAnalysis::getBranchingRatio(const std::string &channel) cons
 std::vector<std::string> HiggsCompleteAnalysis::getSystematics() const
 {
     return systematics;
-}
+} 
 
 HiggsCompleteAnalysis::HiggsCompleteAnalysis() :
     FullAnalysis(lumi)
