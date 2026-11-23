@@ -40,7 +40,7 @@ void HiggsSignalFit(bool useKansasState = false)
     //auto analysis = HiggsKansasStateAnalysis();
     
     //const auto systs = analysis.getSystematics();
-    //std::cout << "Loaded histograms\n";
+    std::cout << "Loaded histograms\n";
 
     auto rootFile = TFile::Open(fitHistsName.c_str(), "RECREATE");
     auto parameterRootFile = TFile::Open(parameterFits.c_str(), "RECREATE");
