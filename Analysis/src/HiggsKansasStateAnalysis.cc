@@ -27,10 +27,12 @@
 const std::vector<std::string> HiggsKansasStateAnalysis::genSimDecays{""};
 
 const std::vector<std::string> HiggsKansasStateAnalysis::recoDecays{
-    "0tau", "1tau", "2tau", "3tau"};
+    "0tau", "1tau", "2tau", "3tau", "3lep0tau", "3lep1tau", "3lep2tau"};
 
-const std::vector<std::string> systematics{"ElectronScaleFactor", "MuonIDISOScaleFactor", "MuonRecoScaleFactor",
-                                           "MuonTriggerScaleFactor"};
+const std::vector<std::string> systematics{"chargeFlip", "eIdIso", "eReco",
+                                           "eTrig", "l1Prefire", "muId", "muIso", 
+                                           "pu", "roccor", "tauVsEle", "tauVsJet", 
+                                           "tauVsMu", "tauES", "zpt", "xsec"}; // need to add flat_pu, flat_tauES?
 
 // Actual masses for the Higgs signal
 const std::vector<int> HiggsKansasStateAnalysis::massTargets{500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500};
@@ -95,16 +97,16 @@ HiggsKansasStateAnalysis::HiggsKansasStateAnalysis() :
             {
                 auto higgsMassGroup = std::make_shared<Process>("Higgs Signal  " + std::to_string((int)massTarget), 1);
 
-                auto higgsSignal = std::make_shared<Process>(
-                    "Higgs signal  " + std::to_string((int)massTarget), 1);
+                auto name = "Higgs signal  " + std::to_string((int)massTarget);
+                auto higgsSignal = std::make_shared<Process>(name, 1);
 
                 auto estimator = std::make_shared<TrivialEstimator>(reader->getCrossSection("higgs4l" + std::to_string((int)massTarget)) * 1000);
                 // Scaled by 1000 because it was normalized to 1 fb
-                addSingleProcess(higgsSignal, signalFilePath, "HppM" + std::to_string((int)massTarget), histMapper, estimator);
+                addSingleProcess(higgsSignal, signalFilePath, name, histMapper, estimator);
 
                 processes.push_back(higgsSignal);
 
-                addSingleProcess(higgsMassGroup, signalFilePath, "HppM" + std::to_string((int)massTarget), histMapper, estimator);
+                addSingleProcess(higgsMassGroup, signalFilePath, name, histMapper, estimator);
                 processes.push_back(higgsMassGroup);
             }
 

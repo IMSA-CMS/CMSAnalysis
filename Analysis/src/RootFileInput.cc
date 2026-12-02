@@ -150,6 +150,10 @@ int RootFileInput::getTotalEvents() const
 	if (!totalevents)
 	{
 		auto totalHist = file->Get<TH1>("hNWEvts");
+                if (!totalHist)
+                {
+                        totalHist = file->Get<TH1>("hnevts");
+                }
 		if (!totalHist)
 		{
 			std::cout << "Total events not found in file: " << fileSource << "   Filling with 400000" << std::endl;
