@@ -377,7 +377,7 @@ std::vector<Particle> HiggsSelector::adjustForNeutrinos(const std::vector<Partic
                 std::vector<Particle> trial = leptons;
                 trial[i] = Particle(lep_i_new4, leptons[i].getCharge(), leptons[i].getType(), leptons[i].getSelectionFit());
                 trial[j] = Particle(lep_j_new4, leptons[j].getCharge(), leptons[j].getType(), leptons[j].getSelectionFit());
-                auto total = trial[0].getFourVector() + trial[1].getFourVector() + trial[2].getFourVector() + trial[3].getFourVector();
+                //auto total = trial[0].getFourVector() + trial[1].getFourVector() + trial[2].getFourVector() + trial[3].getFourVector();
 
                 //double mass = total.mass();
                 double diff = massDifference(trial);
