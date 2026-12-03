@@ -23,6 +23,7 @@
 #include "CMSAnalysis/Modules/interface/SingleParticleHist.hh"
 #include "CMSAnalysis/Modules/interface/CollectionHist.hh"
 #include "CMSAnalysis/Histograms/interface/HistogramPrototype1DGeneral.hh"
+#include "CMSAnalysis/Modules/interface/Uncertainty.hh"
 
 
 static std::chrono::duration<double> time_1 = std::chrono::duration<double>::zero();
@@ -55,6 +56,10 @@ void EventModule::addCut(std::shared_ptr<Cut> cut)
     cuts.push_back(cut);
 }
 
+void EventModule::addUncertainty(std::shared_ptr<Uncertainty> uncertainty)
+{
+    uncertainties.push_back(uncertainty);
+}
 
 void EventModule::finalize()
 {

@@ -1,22 +1,71 @@
 #include "CMSAnalysis/ScaleFactors/interface/LeptonScaleFactor.hh"
+#include "CMSAnalysis/ScaleFactors/interface/ScaleFactorReader.hh"
 #include "CMSAnalysis/Modules/interface/EventInput.hh"
+#include "CMSAnalysis/Utility/interface/Particle.hh"
 #include <iostream>
 #include <limits>
+#include <stdexcept>
+#include <utility>
 #include "CMSAnalysis/Utility/interface/FileParams.hh"
 
-LeptonScaleFactor::LeptonScaleFactor(std::string name, std::shared_ptr<ScaleFactorReader> reader, ParticleType particleType) 
-    : MapBasedScaleFactor(name, reader), particleType(particleType)
+std::shared_ptr<LeptonScaleFactor> LeptonScaleFactor::create(
+    std::string name,
+    std::shared_ptr<ScaleFactorReader> reader,
+    ParticleType particleType)
 {
-	// Extract eta and pt bins from the scale factor map
-	for (const auto& entry : getScaleFactorMap()) 
+    switch (reader->getBinningValue())
+    {
+        case ScaleFactorReader::BinningValue::Pt:
+            return std::make_shared<LeptonScaleFactorPt>(
+                std::move(name), std::move(reader), particleType);
+        case ScaleFactorReader::BinningValue::Gain:
+            return std::make_shared<LeptonScaleFactorGain>(
+                std::move(name), std::move(reader), particleType);
+    }
+
+    throw std::runtime_error("LeptonScaleFactor: unsupported reader binning value");
+}
+
+LeptonScaleFactor::LeptonScaleFactor(
+    std::string name,
+    std::shared_ptr<ScaleFactorReader> reader,
+    ParticleType particleType,
+    ScaleFactorReader::BinningValue binningValue)
+    : MapBasedScaleFactor(name, reader),
+      particleType(particleType),
+      binningValue(binningValue)
+{
+	for (const auto& entry : getScaleFactorMap())
 	{
-		std::string key = entry.first;
-		size_t underscorePos = key.find("_");
-		if (underscorePos != std::string::npos) 
+		const std::string& key = entry.first;
+		const size_t firstUnderscore = key.find('_');
+		if (firstUnderscore == std::string::npos)
+			throw std::runtime_error("LeptonScaleFactor: invalid bin key " + key);
+
+		if (binningValue == ScaleFactorReader::BinningValue::Gain)
 		{
-			double eta = std::stod(key.substr(0, underscorePos));
-			double pt = std::stod(key.substr(underscorePos + 1));
-			bins[eta].insert(pt);
+			const size_t secondUnderscore = key.find('_', firstUnderscore + 1);
+			if (secondUnderscore == std::string::npos ||
+				key.find('_', secondUnderscore + 1) != std::string::npos)
+				throw std::runtime_error("LeptonScaleFactor: invalid gain bin key " + key);
+
+			const int gain = std::stoi(key.substr(0, firstUnderscore));
+			const double etaMin = std::stod(key.substr(
+				firstUnderscore + 1,
+				secondUnderscore - firstUnderscore - 1));
+			const double etaMax = std::stod(key.substr(secondUnderscore + 1));
+			gainEtaBins.push_back({gain, etaMin, etaMax, key});
+		}
+		else
+		{
+			if (key.find('_', firstUnderscore + 1) != std::string::npos)
+				throw std::runtime_error("LeptonScaleFactor: invalid pT bin key " + key);
+
+			const double eta =
+				std::stod(key.substr(0, firstUnderscore));
+			const double pt =
+				std::stod(key.substr(firstUnderscore + 1));
+			bins[eta].insert({pt, key});
 		}
 	}
 }
@@ -26,14 +75,8 @@ std::vector<std::string> LeptonScaleFactor::getKey(const EventInput* input) cons
 	// Implement your logic to retrieve the scale factor using the reader
 	auto particles = input->getParticles(EventInput::RecoLevel::Reco, particleType);
 
-    // auto year = input->getFileParams()->getParameters().find("Year");
-    // if (year == input->getFileParams()->getParameters().end())
-    // {
-    //     throw std::runtime_error ("Year not found in file parameters");
-    // }
-
 	std::vector<std::string> keys;
-	for (const auto& particle : particles) 
+	for (const auto& particle : particles)
 	{
 		auto leptonKey = getKey(particle);
 		keys.push_back(leptonKey);
@@ -42,81 +85,89 @@ std::vector<std::string> LeptonScaleFactor::getKey(const EventInput* input) cons
 
 }
 
+double LeptonScaleFactor::getScaleFactor(
+    const EventInput* input,
+    const Particle& particle,
+    SystematicType type) const
+{
+    if (input->getFileParams()->getProcess() == "Data")
+        return 1.0;
+
+    const std::string key = getKey(Lepton(particle));
+    const auto entry = getScaleFactorMap().find(key);
+    if (entry == getScaleFactorMap().end())
+        throw std::runtime_error("Scale factor " + key + " not found!");
+
+    return entry->second.getSystematic(type);
+}
+
 std::string LeptonScaleFactor::getKey(Lepton lepton) const
 {
-	
-    // Go through scaleFactorMap
-    // Find highest eta key less than your eta and lowest pT key more than your pT in the keys.
+    if (getScaleFactorMap().empty())
+        throw std::runtime_error("LeptonScaleFactor: scale factor map is empty");
 
-    //std::cout << "getKey in LeptonScaleFactor is called" << std::endl;
+    const double eta = lepton.getEta();
+    const double absEta = std::abs(eta);
+    const double second = getSecondValue(lepton);
 
-    std::string bestKey = "";
-    double bestEta = -1;
-    double bestPt = std::numeric_limits<double>::max();
+    if (binningValue == ScaleFactorReader::BinningValue::Gain)
+    {
+        for (const GainEtaBin& bin : gainEtaBins)
+        {
+            if (second == bin.gain && absEta >= bin.etaMin && absEta < bin.etaMax)
+                return bin.key;
+        }
 
-	// Check etaBins and ptBins for the best match
-	for (auto it = bins.rbegin(); it != bins.rend(); ++it) 
-	{
-		double eta = it->first;
-		if (eta < std::abs(lepton.getEta())) 
-		{
-			bestEta = eta;
-			for (const auto& pt : it->second) 
-			{
-				if (pt > lepton.getPt()) 
-				{
-					bestPt = pt;
-					break;
-				}
-			}
-			break; // Found the best eta, no need to continue
-		}
-	}
+        throw std::runtime_error(
+            "LeptonScaleFactor: no matching gain/eta bin for eta=" +
+            std::to_string(absEta) +
+            ", second=" +
+            std::to_string(second));
+    }
 
+    for (auto etaIt = bins.rbegin(); etaIt != bins.rend(); ++etaIt)
+    {
+        if (etaIt->first >= absEta)
+            continue;
 
+        for (const std::pair<double, std::string>& ptBin : etaIt->second)
+        {
+            if (ptBin.first > second)
+                return ptBin.second;
+        }
+    }
 
-
-    // for (const auto& entry : getScaleFactorMap()) {
-    //     //std::cout << "enters for loop";
-    //     std::string key = entry.first;
-
-    //     // if (key.substr(0, year.size()) != year)
-    //     // {
-    //     //     continue; // Skip keys that don't match the year
-    //     // }
-    //     size_t underscorePos1 = key.find("_");
-    //     // size_t underscorePos2 = key.find("_", underscorePos1 + 1);
-    //     double eta = std::stod(key.substr(0,underscorePos1));
-    //     double pt = std::stod(key.substr(underscorePos1 + 1));
-    //     //std::cout << "eta: " << eta <<" lepton.getEta():"<<lepton.getEta()<< ", pt: " << pt << " lepton.getPt():" << lepton.getPt() << std::endl;
-
-    //     if (eta < std::abs(lepton.getEta()) && pt > lepton.getPt())
-    //     {
-    //     //std::cout << "first condition met" << std::endl;
-
-    //         if (eta > bestEta || (eta == bestEta && pt < bestPt)) {
-    //         //std::cout << "second condition met" << std::endl;
-            
-    //             bestKey = key;
-    //             bestEta = eta;
-    //             bestPt = pt;
-    //         }
-    //     }
-    // }
-    // Remove year from bestKey
-    //std::cout << "Best key (first time):" << bestKey << std::endl;
-    // size_t underscorePos = bestKey.find("_");
-    // //std::cout << "underscore pos:" << underscorePos << std::endl;
-    // if (underscorePos != std::string::npos) 
-    // {
-    //     //std::cout << "underscorePos WAS found " << std::endl;
-    //     //std::cout << "Best key:" << bestKey << std::endl;
-    //     bestKey = bestKey.substr(underscorePos + 1);
-    // }
-    //std::cout << "Best key found: " << bestKey << std::endl;
-    //std::cout << "----------------------------------\n-------------------------\n" << std::endl;
-
-	// std::cout << "Best eta: " << bestEta << ", Best pt: " << bestPt << std::endl;
-	// std::cout << "Final key: " << std::to_string(bestEta) + "_" + std::to_string(bestPt) << std::endl;
-    return std::to_string(bestEta) + "_" + std::to_string(bestPt);
+    throw std::runtime_error(
+        "LeptonScaleFactor: no matching bin for eta=" +
+        std::to_string(absEta) +
+        ", second=" +
+        std::to_string(second));
 }   
+
+LeptonScaleFactorPt::LeptonScaleFactorPt(
+    std::string name,
+    std::shared_ptr<ScaleFactorReader> reader,
+    ParticleType particleType)
+    : LeptonScaleFactor(
+          name, reader, particleType, ScaleFactorReader::BinningValue::Pt)
+{
+}
+
+double LeptonScaleFactorPt::getSecondValue(Lepton lepton) const
+{
+    return lepton.getPt();
+}
+
+LeptonScaleFactorGain::LeptonScaleFactorGain(
+    std::string name,
+    std::shared_ptr<ScaleFactorReader> reader,
+    ParticleType particleType)
+    : LeptonScaleFactor(
+          name, reader, particleType, ScaleFactorReader::BinningValue::Gain)
+{
+}
+
+double LeptonScaleFactorGain::getSecondValue(Lepton lepton) const
+{
+    return lepton.getInfo("Gain");
+}

@@ -14,6 +14,7 @@
 #include "CMSAnalysis/Utility/interface/Event.hh"
 class TFile;
 
+class EventInterface;
 
 class LocalEventInput : public EventInput
 {
@@ -39,6 +40,7 @@ class LocalEventInput : public EventInput
         virtual bool checkTrigger(std::string triggerName, std::string subProcess) const override;
         virtual const std::shared_ptr<FileParams> getFileParams() const override;
 
+        virtual const EventInterface** getEventInterface() const override;
 
     private:
         const Event* event = nullptr;

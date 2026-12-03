@@ -7,6 +7,7 @@
 
 class ScaleFactorReader;
 class EventInput; // Forward declaration
+class Particle;
 
 class ScaleFactor
 {  
@@ -54,6 +55,15 @@ class ScaleFactor
 
         virtual double getScaleFactor(const EventInput* input,
                                     SystematicType type = SystematicType::Nominal) const = 0;
+        virtual double getScaleFactor(const EventInput* input, const Particle& particle,
+                                      SystematicType type = SystematicType::Nominal) const
+        {
+            return getScaleFactor(input, type);
+        }
+        virtual const ScaleFactor* getScaleFactorForInput(const EventInput*) const
+        {
+            return this;
+        }
 
         std::string getName() const { return name; }
         bool hasUncertainty() const { return uncertainty; }

@@ -19,7 +19,6 @@
 
 
 
-
 // EventModule allows an Analyzer to select events and apply cuts.
 // Additionally, contains a HistogramOutputModule to generate basic histograms for events.
 // Add as an AnalysisModule in a Plan
@@ -27,6 +26,7 @@
 
 class SingleParticleHist;
 class CollectionHist;
+class Uncertainty;
 class EventModule : public ProductionModule
 {
     public:
@@ -35,7 +35,9 @@ class EventModule : public ProductionModule
 
         void addSelector(std::shared_ptr<Selector> selector);
         void addCut(std::shared_ptr<Cut> cut);
-        void addScaleFactor(std::shared_ptr<ScaleFactor> scaleFactors);
+        void addScaleFactor(std::shared_ptr<ScaleFactor> scaleFactor);
+        void addUncertainty(std::shared_ptr<Uncertainty> uncertainty);
+
         virtual void setInput(const EventInput* input) override;
        
         // Will print the amount of events which passed each cut.
@@ -81,6 +83,7 @@ class EventModule : public ProductionModule
         std::vector<std::shared_ptr<Selector>> selectors;
         std::vector<std::shared_ptr<Cut>> cuts;
         std::vector<std::shared_ptr<ScaleFactor>> scaleFactors;
+        std::vector<std::shared_ptr<Uncertainty>> uncertainties;
         Event event;
 
 

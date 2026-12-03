@@ -13,8 +13,15 @@ class ScaleFactorReader
 
 
 public:
+	enum class BinningValue
+	{
+		Pt,
+		Gain
+	};
+
 	virtual ~ScaleFactorReader() = default;
 	virtual std::map<std::string, ScaleFactor::ScaleFactorSet> readData() = 0;
+	virtual BinningValue getBinningValue() const { return BinningValue::Pt; }
 	// virtual std::string getKey(const EventInput* input) const = 0;
 
 };

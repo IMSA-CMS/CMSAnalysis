@@ -84,7 +84,12 @@ const std::shared_ptr<FileParams> LocalEventInput::getFileParams() const
 }
 std::vector<double> LocalEventInput::getPDFWeights() const
 {
-    throw "Function not implemented";
+    if (eventFile)
+    {
+        return eventFile->getPDFWeights();
+    }
+    // Previous behavior: throw "Function not implemented";
+    throw std::runtime_error("LocalEventInput: EventFile not set");
 }
 double LocalEventInput::getEventQuantity(std::string key) const
 {
@@ -94,7 +99,17 @@ double LocalEventInput::getEventQuantity(std::string key) const
     }
     throw std::runtime_error("LocalEventInput: EventFile not set");
 }
+
 void LocalEventInput::setEventFile(const EventInput* file)
 {
     eventFile = file;
+}
+
+const EventInterface** LocalEventInput::getEventInterface() const
+{
+    // if (!eventFile)
+    // {
+    //     throw std::runtime_error("LocalEventInput: EventFile not set");
+    // }
+    return eventFile->getEventInterface();
 }

@@ -11,7 +11,7 @@ class SystematicEventInput : public AnalyzerEventInput
 {
 public:
 	// Constructor: takes the EventInterface pointer and desired variation
-	SystematicEventInput(const EventInterface **eventInterface,
+	SystematicEventInput(const EventInput* eventInterface,
 						 ScaleFactor::SystematicType variation);
 
 	// Override getParticles to apply Up/Down/Nominal modifications

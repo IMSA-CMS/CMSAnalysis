@@ -3,8 +3,7 @@
 #include <cmath>
 
 // Constructor, just forwards eventInterface to the base class and stores variation
-SystematicEventInput::SystematicEventInput(const EventInterface **eventInterface,
-										   ScaleFactor::SystematicType variation2)
+SystematicEventInput::SystematicEventInput(const EventInput* eventInterface, ScaleFactor::SystematicType variation2)
 	: AnalyzerEventInput(eventInterface),
 	  variation(variation2)
 	  {}
@@ -44,19 +43,17 @@ ParticleCollection<Particle> SystematicEventInput::getParticles(
 	ParticleCollection<Particle> baseParticles =
 		AnalyzerEventInput::getParticles(level, particleType, includeSpecials);
 
-	// Decide the scale factor based on variation (GET SCALE FACTORS, NEEDS TO BE DONE STILL I THINK)
-	double scale = getScale(baseParticles[0]);
-
-	// If nominal, just return the base collection
-	if (scale == 1.0)
+	if (baseParticles.size() == 0)
+	{
 		return baseParticles;
+	}
 
-	// Build a new collection with modified particles
 	ParticleCollection<Particle> out;
 
 	for (const auto &p : baseParticles)
 	{
-		out.addParticle(modifyParticlePt(p, scale));
+		const double scale = getScale(p);
+		out.addParticle(scale == 1.0 ? p : modifyParticlePt(p, scale));
 	}
 
 	return out;

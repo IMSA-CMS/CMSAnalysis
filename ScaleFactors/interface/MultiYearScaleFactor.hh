@@ -20,11 +20,14 @@ public:
     MultiYearScaleFactor(std::string name);
      
 	void addScaleFactor(std::string year, std::shared_ptr<ScaleFactor> scaleFactor);
+	const ScaleFactor* getScaleFactorForInput(const EventInput* input) const override;
 	//void addElectronScaleFactor(std::string year, std::shared_ptr<ElectronScaleFactor> scaleFactor);
     //MultiYearScaleFactor(std::string name, std::shared_ptr<MultiYearScaleFactorReader>) : ScaleFactor(name) {}
 	//MultiYearScaleFactor(std::string name, std::shared_ptr<ScaleFactorReader> reader, ParticleType particleType) : T(name, reader, particleType) {}
     //virtual double getScaleFactor(const EventInput* input, SystematicType type = SystematicType::Nominal) const override;
     virtual double getScaleFactor(const EventInput* input, ScaleFactor::SystematicType type = ScaleFactor::SystematicType::Nominal) const;
+    double getScaleFactor(const EventInput* input, const Particle& particle,
+                          ScaleFactor::SystematicType type = ScaleFactor::SystematicType::Nominal) const override;
 
 protected:
 		virtual std::vector<std::string> getKey(const EventInput* input) const override;

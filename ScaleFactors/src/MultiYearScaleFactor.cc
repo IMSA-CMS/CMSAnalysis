@@ -17,6 +17,23 @@ void MultiYearScaleFactor::addScaleFactor(std::string year, std::shared_ptr<Scal
 	scaleFactors[year] = scaleFactor;
 }
 
+const ScaleFactor* MultiYearScaleFactor::getScaleFactorForInput(const EventInput* input) const
+{
+	auto yearIt = input->getFileParams()->getParameters().find("Year");
+	if (yearIt == input->getFileParams()->getParameters().end())
+	{
+		throw std::runtime_error("Year not found in file parameters");
+	}
+
+	auto sfIt = scaleFactors.find(yearIt->second);
+	if (sfIt == scaleFactors.end())
+	{
+		throw std::runtime_error("No scale factor found for year: " + yearIt->second);
+	}
+
+	return sfIt->second.get();
+}
+
 double MultiYearScaleFactor::getScaleFactor(const EventInput* input, ScaleFactor::SystematicType type) const
 {
 	if (input->getFileParams()->getProcess() == "Data")
@@ -24,20 +41,20 @@ double MultiYearScaleFactor::getScaleFactor(const EventInput* input, ScaleFactor
 	 	return 1.0; // No scale factor for data
  	}
 
-	auto yearIt = input->getFileParams()->getParameters().find("Year");
-	if (yearIt == input->getFileParams()->getParameters().end())
+	return getScaleFactorForInput(input)->getScaleFactor(input, type);
+}
+
+double MultiYearScaleFactor::getScaleFactor(
+	const EventInput* input,
+	const Particle& particle,
+	ScaleFactor::SystematicType type) const
+{
+	if (input->getFileParams()->getProcess() == "Data")
 	{
-		throw std::runtime_error("Year not found in file parameters");
+		return 1.0;
 	}
-	
-	const std::string& year = yearIt->second;
-	auto sfIt = scaleFactors.find(year);
-	if (sfIt == scaleFactors.end())
-	{
-		throw std::runtime_error("No scale factor found for year: " + year);
-	}
-	
-	return sfIt->second->getScaleFactor(input, type);
+
+	return getScaleFactorForInput(input)->getScaleFactor(input, particle, type);
 }
 
 
