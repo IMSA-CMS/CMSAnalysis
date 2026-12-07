@@ -29,7 +29,7 @@ void FitTest()
         const std::string& key = pair.first;  // function key, e.g., "\sigma_2"
         const SimpleFitFunction& func = *pair.second;
 
-        TF1* tf1 = func.getFunction();
+        const TF1* tf1 = func.getFunction();
         if (!tf1) {
             std::cerr << "Function '" << key << "' is null.\n";
             continue;
@@ -50,4 +50,30 @@ void FitTest()
     }
 
     std::cout << "FitTest() finished successfully.\n";
+}
+
+void FitTestParam()
+{
+    std::vector<FitFunctionParameterization> params;
+    try {
+        params = FitFunctionParameterization::loadFunctions("H++SignalParameterFunctions.txt");
+    }
+    catch (const std::exception& e) {
+        std::cerr << "Failed to load: " << e.what() << std::endl;
+        return;
+    }
+    std::cout << "Loaded " << params.size() << " parameterizations\n";
+    for (const auto& p : params)
+    {
+        try {
+            std::cout << "!!! PARAM " << p.getName()
+                      << " | 500=" << p.evaluate(500, 500)
+                      << " | 1000=" << p.evaluate(1000, 1000)
+                      << " | 1500=" << p.evaluate(1500, 1500) << "\n";
+        }
+        catch (const std::exception& e) {
+            std::cout << "!!! PARAM " << p.getName() << " ERROR " << e.what() << "\n";
+        }
+    }
+    std::cout << "FitTestParam() finished successfully.\n";
 }

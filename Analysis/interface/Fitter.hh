@@ -31,7 +31,7 @@ class Fitter
     static void fitGausLogPowerNorm(TH1 *hist, SimpleFitFunction &func);
     static void fitVoigt(TH1 *histogram, SimpleFitFunction &fitFunction);
 
-    static std::shared_ptr<SimpleFitFunction> fitPowerLawToGraph(TGraph* graph, std::string name);
+    static std::shared_ptr<SimpleFitFunction> fitPowerLawToGraph(TGraph* graph, std::string name, bool useOffset = false);
 };
 
 #endif
