@@ -14,6 +14,7 @@
 #include <array>
 #include <boost/algorithm/cxx17/reduce.hpp>
 #include <cmath>
+#include <iostream>
 #include <stdexcept>
 #include <utility>
 
@@ -35,6 +36,12 @@ FitFunctionCollection Fitter::fitFunctions(const std::vector<std::pair<TH1 *, st
         {
             // Set error to at least 1% of the parameter value to avoid zero error
             // Not sure if this is a good idea
+            // Leave rejected DSCB errors at 0
+            if (func->getFunctionType() == FitFunction::FunctionType::DoubleSidedCrystalBall &&
+                inner->GetParError(par) == 0)
+            {
+                continue;
+            }
             const auto error = std::max(inner->GetParError(par), 0.01 * inner->GetParameter(par));
             inner->SetParError(par, error);
         }
@@ -82,6 +89,9 @@ void Fitter::fitSingleFunction(TH1 *histogram, SimpleFitFunction &function, TFil
         auto canvas = TCanvas(name.c_str(), name.c_str(), 0, 0, 1500, 500);
         histogram->Scale(1.0 / histogram->GetBinWidth(1)); // Scaling needed to display
         histogram->Draw();
+        // Redraw so the stats box uses the updated errors before saving
+        canvas.Modified();
+        canvas.Update();
 
         rootFile->WriteObject(&canvas, name.c_str());
 
@@ -118,9 +128,129 @@ void Fitter::fitDSCB(TH1 *histogram, SimpleFitFunction &fitFunction)
 
     f1->SetRange(fitFunction.getMin(), fitFunction.getMax());
     f1->SetLineColor(kRed);
-    histogram->Fit(f1, "SWLQRBWIDTH");
-    histogram->Fit(f1, "SWLQRBWIDTH");
+    TFitResultPtr firstResult = histogram->Fit(f1, "SWLQRBWIDTH");
+    TFitResultPtr finalResult = histogram->Fit(f1, "SWLQRBWIDTH");
     f1->SetParError(6, norm / (sqrt(histogram->GetEntries())));
+
+    // One extra try from a peak-based start, kept only if clearly better
+    const double peakPosition = histogram->GetXaxis()->GetBinCenter(histogram->GetMaximumBin());
+    const std::array<double, 6> seeds = {{1.163, 0.782, 1.524, 7.58, peakPosition, 0.025 * peakPosition}};
+    TF1 reseed(*f1);
+    for (int i = 0; i < 6; ++i)
+    {
+        reseed.SetParameter(i, seeds[i]);
+    }
+    TFitResultPtr reseedResult = histogram->Fit(&reseed, "SWLQRBNWIDTH");
+
+    if (finalResult.Get() && reseedResult.Get() && reseedResult->Status() == 0 &&
+        reseedResult->MinFcnValue() > 0 &&
+        reseedResult->MinFcnValue() < 0.5 * finalResult->MinFcnValue())
+    {
+        std::cout << "!!! DSCB_RESEED " << fitFunction.getName()
+                  << " | old min " << finalResult->MinFcnValue()
+                  << " new min " << reseedResult->MinFcnValue() << std::endl;
+
+        for (int i = 0; i < 6; ++i)
+        {
+            f1->SetParameter(i, reseed.GetParameter(i));
+        }
+        firstResult = histogram->Fit(f1, "SWLQRBWIDTH");
+        finalResult = histogram->Fit(f1, "SWLQRBWIDTH");
+        f1->SetParError(6, norm / (sqrt(histogram->GetEntries())));
+    }
+
+    // Largest believable error for parameters 0 to 5
+    const double fittedSigma = std::abs(f1->GetParameter(5));
+    const std::array<double, 6> maxError = {{10.0, 10.0, 9.0, 9.0, fittedSigma, fittedSigma}};
+    auto isGoodError = [&maxError](double error, int i) {
+        return std::isfinite(error) && error > 0 && error <= maxError[i];
+    };
+
+    TF1 *stored = histogram->GetFunction(f1->GetName());
+    if (!stored)
+    {
+        std::cout << "!!! DSCB_ERR no stored function on " << histogram->GetName() << std::endl;
+    }
+
+    // Reseeded retry fits, run once, and only if some error is bad
+    std::vector<TFitResultPtr> retryResults;
+    bool ranRetries = false;
+
+    for (int i = 0; i < 6; ++i)
+    {
+        const double badError = f1->GetParError(i);
+        if (isGoodError(badError, i))
+        {
+            continue;
+        }
+
+        double newError = 0; // 0 means rejected with no replacement
+        std::string source = "none";
+
+        auto tryError = [&](TFitResultPtr &result, const std::string &label) {
+            if (!result.Get() || !result->IsValid())
+            {
+                return false;
+            }
+            const double error = result->ParError(i);
+            if (!isGoodError(error, i) || std::abs(result->Parameter(i) - f1->GetParameter(i)) > error)
+            {
+                return false;
+            }
+            newError = error;
+            source = label;
+            return true;
+        };
+
+        if (!tryError(firstResult, "first pass"))
+        {
+            if (!ranRetries)
+            {
+                ranRetries = true;
+                const std::array<double, 5> scales = {{1.0, 0.9, 1.1, 0.75, 1.25}};
+                for (int s = 0; s < 5; ++s)
+                {
+                    TF1 trial(*f1);
+                    for (int k = 0; k < 4; ++k)
+                    {
+                        trial.SetParameter(k, scales[s] * f1->GetParameter(k));
+                    }
+                    trial.SetParameter(5, scales[s] * f1->GetParameter(5));
+                    TFitResultPtr retry = histogram->Fit(&trial, "SWLQRBMNWIDTH");
+                    std::cout << "!!! DSCB_TRY " << histogram->GetName() << " scale " << scales[s]
+                              << " valid " << (retry.Get() ? (int)retry->IsValid() : -1)
+                              << " status " << (retry.Get() ? (int)retry->Status() : -1)
+                              << " dmin " << ((retry.Get() && finalResult.Get()) ? retry->MinFcnValue() - finalResult->MinFcnValue() : 999)
+                              << std::endl;
+                    if (retry.Get() && retry->IsValid() && finalResult.Get() &&
+                        retry->MinFcnValue() <= finalResult->MinFcnValue() + 0.5)
+                    {
+                        retryResults.push_back(retry);
+                    }
+                }
+                std::cout << "!!! DSCB_RETRY " << histogram->GetName() << " | " << fitFunction.getName()
+                          << " | accepted retries " << retryResults.size() << std::endl;
+            }
+            for (size_t s = 0; s < retryResults.size(); ++s)
+            {
+                if (tryError(retryResults[s], "reseed " + std::to_string(s)))
+                {
+                    break;
+                }
+            }
+        }
+
+        std::cout << "!!! DSCB_ERR " << histogram->GetName() << " | " << fitFunction.getName()
+                  << " | par " << i << " value " << f1->GetParameter(i)
+                  << " bad error " << badError << " new error " << newError
+                  << " source " << source << std::endl;
+
+        f1->SetParError(i, newError);
+        if (stored)
+        {
+            stored->SetParError(i, newError);
+        }
+    }
 
     gStyle->SetOptFit(111111);
 
@@ -131,8 +261,9 @@ void Fitter::fitDSCB(TH1 *histogram, SimpleFitFunction &fitFunction)
 
 void Fitter::fitPowerLaw(TH1 *histogram, SimpleFitFunction &fitFunction)
 {
-    std::array<double, 3> initalParams = {{1e17, 0, -5}};
+    std::array<double, 4> initalParams = {{1e17, 0, -5, 0}};
     fitFunction.getFunction()->SetParameters(initalParams.data());
+    fitFunction.getFunction()->FixParameter(3, 0);
 
     // setting this as L (log likelihood) fit
     // gives much worse fits for some graphs but seg faults without L sometimes?
@@ -269,7 +400,7 @@ void Fitter::fitVoigt(TH1 *histogram, SimpleFitFunction &fitFunction)
     gStyle->SetOptFit(1111);
 }
 
-std::shared_ptr<SimpleFitFunction> Fitter::fitPowerLawToGraph(TGraph *graph, std::string name)
+std::shared_ptr<SimpleFitFunction> Fitter::fitPowerLawToGraph(TGraph *graph, std::string name, bool useOffset)
 {
     auto function =
         SimpleFitFunction::createFunctionOfType(FitFunction::FunctionType::PowerLaw, name, "", 0, 2000);
@@ -277,9 +408,24 @@ std::shared_ptr<SimpleFitFunction> Fitter::fitPowerLawToGraph(TGraph *graph, std
     auto *func = function->getFunction();
 
     func->SetParLimits(1, -10000, 0);
-    for (int n = 0; n < 4; ++n)
+    if (useOffset)
     {
-        graph->Fit(func, "SQ");
+        const double seedShift = -540;
+        const double seedExpo = -10;
+        const double seedCoeff = graph->GetY()[0] / std::pow(graph->GetX()[0] - seedShift, seedExpo);
+        func->SetParameters(seedCoeff, seedShift, seedExpo, 0);
+        for (int n = 0; n < 4; ++n)
+        {
+            graph->Fit(func, "SQ");
+        }
+    }
+    else
+    {
+        func->FixParameter(3, 0);
+        for (int n = 0; n < 4; ++n)
+        {
+            graph->Fit(func, "SQ");
+        }
     }
 
     func->SetRange(0, 2000);
@@ -336,9 +482,22 @@ FitFunctionParameterization Fitter::parameterizeFunction(std::string name,
 
             auto *func = fitFunction->getFunction();
 
+            if (firstFunction->getFunctionType() == FitFunction::FunctionType::DoubleSidedCrystalBall &&
+                func->GetParError(i) <= 0)
+            {
+                std::cout << "!!! DSCB_ERR skipping x " << x << " par " << i << " in " << name << std::endl;
+                continue;
+            }
+
             xValues.push_back(x);
             yValues.push_back(func->GetParameter(i));
             errors.push_back(func->GetParError(i));
+        }
+
+        if (xValues.size() < 3)
+        {
+            std::cout << "!!! DSCB_ERR only " << xValues.size() << " points for par " << i
+                      << " in " << name << std::endl;
         }
 
         if (xValues.empty())
@@ -353,7 +512,7 @@ FitFunctionParameterization Fitter::parameterizeFunction(std::string name,
         std::map<std::string, std::string> metadata;
         metadata["ParameterIndex"] = std::to_string(i);
         metadata["Parameter"] = firstTF1->GetParName(i);
-        auto fit = fitPowerLawToGraph(&graph, FitFunction::encodeName(metadata));
+        auto fit = fitPowerLawToGraph(&graph, FitFunction::encodeName(metadata), i == nParams - 1);
 
         std::vector<double> upParameters;
         std::vector<double> downParameters;
@@ -414,7 +573,7 @@ FitFunctionParameterization Fitter::parameterizeFunction(std::string name,
 
                 upGraph.SetTitle(upName.c_str());
 
-                upFit = fitPowerLawToGraph(&upGraph, upName);
+                upFit = fitPowerLawToGraph(&upGraph, upName, i == nParams - 1);
                 hasUp = true;
             }
 
@@ -453,7 +612,7 @@ FitFunctionParameterization Fitter::parameterizeFunction(std::string name,
 
                 downGraph.SetTitle(downName.c_str());
 
-                downFit = fitPowerLawToGraph(&downGraph, downName);
+                downFit = fitPowerLawToGraph(&downGraph, downName, i == nParams - 1);
                 hasDown = true;
             }
 

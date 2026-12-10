@@ -177,6 +177,10 @@ std::string SimpleFitFunction::getExpression(const std::string &variable) const
     std::ostringstream expression;
     expression << function.GetParameter(0) << " * (" << variable << " - "
                << function.GetParameter(1) << ")^" << function.GetParameter(2);
+    if (function.GetNpar() > 3)
+    {
+        expression << " + " << function.GetParameter(3);
+    }
     return expression.str();
 }
 

@@ -11,14 +11,14 @@ PowerLawFitFunction::PowerLawFitFunction()
 }
 
 PowerLawFitFunction::PowerLawFitFunction(const std::string &name, double min, double max)
-    : SimpleFitFunction(TF1(name.data(), evaluateTF1, min, max, 3, 1, TF1::EAddToList::kNo),
+    : SimpleFitFunction(TF1(name.data(), evaluateTF1, min, max, 4, 1, TF1::EAddToList::kNo),
                         FunctionType::PowerLaw)
 {
 }
 
 double PowerLawFitFunction::evaluateTF1(double *x, double *par)
 {
-    return par[0] * pow(x[0] - par[1], par[2]);
+    return par[0] * pow(x[0] - par[1], par[2]) + par[3];
 }
 
 void PowerLawFitFunction::restoreFunction(TF1 &func) const
@@ -44,6 +44,7 @@ std::string PowerLawFitFunction::getNormExpression(const std::string &) const
     {
         norm = coeff * std::log(upper / lower);
     }
+    norm += func->GetParameter(3) * (getMax() - getMin());
     std::ostringstream expression;
     expression << std::setprecision(17) << norm;
     return expression.str();
