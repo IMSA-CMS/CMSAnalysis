@@ -59,6 +59,7 @@ class Event
 
     private:
         //make particlecollections
+        std::vector<std::string> filter;
         ParticleCollection<Electron> electrons;
         ParticleCollection<Muon> muons;
         ParticleCollection<Tau> taus;

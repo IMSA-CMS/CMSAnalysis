@@ -31,26 +31,30 @@ void Analyzer::writeOutputFile()
     // Create the output file
     outputRootFile->cd();
     // Finalize the modules
-    for (const auto &module : productionModules)
+    for (const auto &module : modules)
     {
         module->finalizeEvent();
     }
-    for (const auto &module : filterModules)
-    {
-        module->finalizeEvent();
-    }
+    // for (const auto &module : filterModules)
+    // {
+    //     module->finalizeEvent();
+    // }
 
-    // Finalize separately for each filterString, to be safe
-    // std::cout << "There are " << analysisModules.size() << " analysis modules\n";
-    for (const auto &module : analysisModules)
-    {
-        // Write the output
-        module->doneProcessing();
-        std::cout << "FilterModules size : " << filterModules.size() << "\n";
-        std::cout << "Finalizing analysis module: " << module->getName() << "\n";
-        module->finalizeEvent();
-        module->writeObjects(outputRootFile);
-    }
+    // // Finalize separately for each filterString, to be safe
+    // // std::cout << "There are " << analysisModules.size() << " analysis modules\n";
+    // for (const auto &module : analysisModules)
+    // {
+    //     // Write the output
+    //     module->doneProcessing();
+    //     std::cout << "FilterModules size : " << filterModules.size() << "\n";
+    //     std::cout << "Finalizing analysis module: " << module->getName() << "\n";
+    //     module->finalizeEvent();
+    //     module->writeObjects(outputRootFile);
+    // }
+
+    histogramOutput.doneProcessing();
+    histogramOutput.finalizeEvent();
+    histogramOutput.writeObjects(outputRootFile);
 
     for (const auto &module : getAllModules())
     {
@@ -120,7 +124,7 @@ void Analyzer::initialize(const std::string &outputDirectory,
         {
             module->setInput(input);
         }
-        module->initialize(); //<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<same initialize?
+        module->initialize(); 
     }
 }
 
@@ -129,35 +133,41 @@ void Analyzer::processOneEvent(const EventInterface *eInterface)
     eventInterface = eInterface;
     numOfEvents++;
 
+    // Build the event
+    eventBuilder.process();
+    auto event = eventBuilder.getEvent();
+
     // Processes event through production modules
-    for (const auto &module : productionModules)
+    for (const auto &module : modules)
     {
-        if (!module->processEvent())
+        if (!module->processEvent(event))
         {
             return;
         }
     }
 
-    auto filterStrings = std::vector<std::string>();
-    // Processes event through filter modules
-    for (const auto &module : filterModules)
-    {
-        if (!module->processEvent())
-        {
-            return;
-        }
-        filterStrings.push_back(module->getFilterString());
-    }
+    histogramOutput.process();
 
-    // Processes event through analysis modules
-    for (const auto &module : analysisModules)
-    {
-        module->setFilterStrings(filterStrings);
-        if (!module->processEvent())
-        {
-            return;
-        }
-    }
+    // auto filterStrings = std::vector<std::string>();
+    // // Processes event through filter modules
+    // for (const auto &module : filterModules)
+    // {
+    //     if (!module->processEvent())
+    //     {
+    //         return;
+    //     }
+    //     filterStrings.push_back(module->getFilterString());
+    // }
+
+    // // Processes event through analysis modules
+    // for (const auto &module : analysisModules)
+    // {
+    //     module->setFilterStrings(filterStrings);
+    //     if (!module->processEvent())
+    //     {
+    //         return;
+    //     }
+    // }
 }
 
 void Analyzer::addProductionModule(std::shared_ptr<ProductionModule> module)

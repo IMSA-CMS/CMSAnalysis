@@ -17,7 +17,7 @@ class EventDumpModule : public AnalysisModule
   public:
     EventDumpModule(bool iGenSim, bool iReco, int inumOfEvents = -1, std::shared_ptr<MatchingModule> mod = nullptr);
 
-    bool process() override;
+    bool process(std::shared_ptr<Event> event) override;
 
     void finalize() override;
 

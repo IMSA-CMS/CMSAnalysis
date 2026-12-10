@@ -1,4 +1,4 @@
-#include "CMSAnalysis/Modules/interface/HistogramOutputModule.hh"
+#include "CMSAnalysis/Modules/interface/HistogramOutput.hh"
 #include "CMSAnalysis/DataCollection/interface/Analyzer.hh"
 #include "CMSAnalysis/Modules/interface/EventInput.hh"
 #include "CMSAnalysis/Modules/interface/Module.hh"
@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <tuple>
 
-void HistogramOutputModule::addScaleFactor(std::shared_ptr<ScaleFactor> scaleFactor)
+void HistogramOutput::addScaleFactor(std::shared_ptr<ScaleFactor> scaleFactor)
 {
     scaleFactors.push_back(scaleFactor);
     for (const auto &hist : histograms)
@@ -18,7 +18,7 @@ void HistogramOutputModule::addScaleFactor(std::shared_ptr<ScaleFactor> scaleFac
     }
 }
 
-void HistogramOutputModule::writeObjects(TFile *outFile)
+void HistogramOutput::writeObjects(TFile *outFile)
 {
     for (const auto &entry : objects)
     {
@@ -27,7 +27,7 @@ void HistogramOutputModule::writeObjects(TFile *outFile)
     }
 }
 
-void HistogramOutputModule::addHistogram(std::shared_ptr<HistogramPrototype> hist)
+void HistogramOutput::addHistogram(std::shared_ptr<HistogramPrototype> hist)
 {
     for (const auto &scaleFactor : scaleFactors)
     {
@@ -38,19 +38,20 @@ void HistogramOutputModule::addHistogram(std::shared_ptr<HistogramPrototype> his
     
 }
 
-void HistogramOutputModule::setInput(const EventInput *iInput)
-{
-    if (!getInput())
-    {
-        Module::setInput(iInput);
-        for (auto hist : histograms)
-        {
-            hist->setInput(iInput);
-        }
-    }
-}
 
-void HistogramOutputModule::addObject(std::string path, std::string name, TObject *obj)
+// void HistogramOutput::setInput(const EventInput *iInput)
+// {
+//     if (!getInput())
+//     {
+//         Module::setInput(iInput);
+//         for (auto hist : histograms)
+//         {
+//             hist->setInput(iInput);
+//         }
+//     }
+// }
+
+void HistogramOutput::addObject(std::string path, std::string name, TObject *obj)
 {
     if (objects.find(std::tuple(path, name)) == objects.end())
     {
@@ -62,7 +63,7 @@ void HistogramOutputModule::addObject(std::string path, std::string name, TObjec
     }
 }
 
-TObject *HistogramOutputModule::getObject(const std::string &path, const std::string &name)
+TObject *HistogramOutput::getObject(const std::string &path, const std::string &name)
 {
     auto it = objects.find(std::tuple(path, name));
     if (it != objects.end())
@@ -75,7 +76,7 @@ TObject *HistogramOutputModule::getObject(const std::string &path, const std::st
     }
 }
 
-const TObject *HistogramOutputModule::getObject(const std::string &path, const std::string &name) const
+const TObject *HistogramOutput::getObject(const std::string &path, const std::string &name) const
 {
     auto it = objects.find(std::tuple(path, name));
     if (it != objects.end())
@@ -88,7 +89,7 @@ const TObject *HistogramOutputModule::getObject(const std::string &path, const s
     }
 }
 
-void HistogramOutputModule::makeHistogram(std::shared_ptr<HistogramPrototype> h)
+void HistogramOutput::makeHistogram(std::shared_ptr<HistogramPrototype> h)
 {
     auto name = h->getName();
     addObject(getFilterPath(), name, h->makeHistogram(name, name));
@@ -100,7 +101,7 @@ void HistogramOutputModule::makeHistogram(std::shared_ptr<HistogramPrototype> h)
     }
 }
 
-void HistogramOutputModule::fillHistogram(const std::string &path, const std::string &name, std::vector<double> values,
+void HistogramOutput::fillHistogram(const std::string &path, const std::string &name, std::vector<double> values,
                                           double weight)
 {
     auto hist = getHistogram(path, name);
@@ -133,7 +134,7 @@ void HistogramOutputModule::fillHistogram(const std::string &path, const std::st
     }
 }
 
-double HistogramOutputModule::eventWeightL(ScaleFactor::SystematicType type, std::shared_ptr<ScaleFactor> scaleFactorToChange) const
+double HistogramOutput::eventWeightL(ScaleFactor::SystematicType type, std::shared_ptr<ScaleFactor> scaleFactorToChange) const
 {
   double weight = 1.0;
   for (auto scaleFactor : scaleFactors)
@@ -151,7 +152,7 @@ double HistogramOutputModule::eventWeightL(ScaleFactor::SystematicType type, std
   
 }
 
-bool HistogramOutputModule::process()
+bool HistogramOutput::process(std::shared_ptr<Event> event)
 {
     double weight = eventWeightL();
     std::unordered_map<std::shared_ptr<ScaleFactor>, std::pair<double, double>> systematicWeights;
@@ -203,7 +204,7 @@ bool HistogramOutputModule::process()
     return true;
 }
 
-void HistogramOutputModule::finalize()
+void HistogramOutput::finalize()
 {
     // std::cout << "Starting histogram finalization \n";
     // std::cout << "There are " << histograms.size() << " histograms in this event\n";
@@ -217,12 +218,12 @@ void HistogramOutputModule::finalize()
     }
 }
 
-std::string HistogramOutputModule::getFilterPath()
+std::string HistogramOutput::getFilterPath()
 {
     return boost::algorithm::join(getFilters(), "/");
 }
 
-  TH1* HistogramOutputModule::getHistogram(const std::string &path, const std::string &name)
+  TH1* HistogramOutput::getHistogram(const std::string &path, const std::string &name)
   {
 
         return dynamic_cast<TH1 *>(getObject(path, name));

@@ -1,5 +1,5 @@
-#ifndef EVENTMODULE_HH
-#define EVENTMODULE_HH
+#ifndef EVENTBUILDER_HH
+#define EVENTBUILDER_HH
 
 
 #include <unordered_map>
@@ -19,7 +19,8 @@
 
 
 
-// EventModule allows an Analyzer to select events and apply cuts.
+
+// EventBuilder allows an Analyzer to select events and apply cuts.
 // Additionally, contains a HistogramOutputModule to generate basic histograms for events.
 // Add as an AnalysisModule in a Plan
 
@@ -27,24 +28,26 @@
 class SingleParticleHist;
 class CollectionHist;
 class Uncertainty;
-class EventModule : public ProductionModule
+// class EventBuilder : public ProductionModule
+class EventBuilder
 {
     public:
-        EventModule();
+        EventBuilder();
 
 
         void addSelector(std::shared_ptr<Selector> selector);
         void addCut(std::shared_ptr<Cut> cut);
         void addScaleFactor(std::shared_ptr<ScaleFactor> scaleFactor);
         void addUncertainty(std::shared_ptr<Uncertainty> uncertainty);
-
-        virtual void setInput(const EventInput* input) override;
-       
+    
+        // virtual void setInput(const EventInput* input) override;
+        
         // Will print the amount of events which passed each cut.
-        void finalize() override;
 
+        // void finalize() override;
+        void finalize();
 
-        const Event& getEvent() const {return event;}
+        std::shared_ptr<Event> getEvent() const {return std::make_shared<Event>(event);}
        
         std::shared_ptr<HistogramOutputModule> getHistogramModule() {return histMod;}
 
@@ -53,11 +56,17 @@ class EventModule : public ProductionModule
         const EventInput* getEventInput() const {return &localInput;}
 
 
-        virtual std::string getName() override {return "EventModule";}
 
+        // virtual std::string getName() override {return "EventBuilder";}
+        std::string getName() {return "EventBuilder";}
+
+        void setInput(const EventInput* iInput) {input = iInput;}
+
+        const EventInput* getInput() const {return input;}
 
     protected:
-        bool process() override;
+        // virtual bool process() override;
+        bool process();
 
 
         // function to generate lambda functions for HistogramPrototype1DGeneral, so that they don't have to be explicitly declared
@@ -97,7 +106,8 @@ class EventModule : public ProductionModule
 
 
 
-
+        const EventInput* input = nullptr;
+        
         // Used for dynamically adding as many histograms as needed
         int maxElectrons = 0;
         int maxMuons = 0;

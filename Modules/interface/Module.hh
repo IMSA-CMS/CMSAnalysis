@@ -39,9 +39,11 @@ public:
   static double getValue(const std::string& type) {return parameters[type];}
   int getEventCount(const std::string massBin) {return eventCount[massBin];}
 
-  bool processEvent();
-  virtual void setInput(const EventInput* iInput) {input = iInput;}
-  const EventInput* getInput() const {return input;}
+  bool processEvent(std::shared_ptr<Event> event);
+
+  // void setInput(const EventInput* iInput) {input = iInput;}
+  
+  // const EventInput* getInput() const {return input;}
 
 
   // Writes text to screen and to Root file
@@ -61,7 +63,7 @@ protected:
   // Return false to stop execution on this event, which should only be done
   // if you are deliberately filtering events.
   // In most cases, you should return true.
-  virtual bool process() = 0;
+  virtual bool process(std::shared_ptr<Event> event) = 0;
 
   // This is called once after all files are processed
   // Used for cleanup and to create final graphs and plots
@@ -71,7 +73,7 @@ private:
   std::vector<std::shared_ptr<Module>> dependencies;
   static std::unordered_map<std::string, double> parameters;
   std::unordered_map<std::string, int> eventCount; 
-  const EventInput* input = nullptr;
+  // const EventInput* input = nullptr;
   std::chrono::duration<double> time = std::chrono::duration<double>::zero();
 
 };

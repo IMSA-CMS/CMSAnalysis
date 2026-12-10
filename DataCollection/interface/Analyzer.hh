@@ -43,28 +43,35 @@ class Analyzer
         return input;
     }
 
-    // Add a production module, which is guaranteed to run before any analysis or filter
-    // module (in the order added)
-    void addProductionModule(std::shared_ptr<ProductionModule> module);
+    // // Add a production module, which is guaranteed to run before any analysis or filter
+    // // module (in the order added)
+    // void addProductionModule(std::shared_ptr<ProductionModule> module);
 
-    // Add a filter module, which runs after production modules and before analysis
-    // modules (in the order added)
-    void addFilterModule(std::shared_ptr<FilterModule> module);
+    // // Add a filter module, which runs after production modules and before analysis
+    // // modules (in the order added)
+    // void addFilterModule(std::shared_ptr<FilterModule> module);
 
-    // Add an analysis module, which runs after all production and filter modules and
-    // produces output (duplicated if filter modules cause multiple paths)
-    void addAnalysisModule(std::shared_ptr<AnalysisModule> module);
+    // // Add an analysis module, which runs after all production and filter modules and
+    // // produces output (duplicated if filter modules cause multiple paths)
+    // void addAnalysisModule(std::shared_ptr<AnalysisModule> module);
+    void addModule(std::shared_ptr<Module> module);
+
+    EventBuilder& getEventBuilder() {return eventBuilder;}
 
     void writeOutputFile();
     void processOneEvent(const EventInterface *eventInterface);
     void initialize(const std::string &outputDirectory, const std::string &outputFile);
     bool checkModuleDependencies(std::shared_ptr<Module> module);
-    void addModules(ModuleCollection modules);
+    void addModules(std::vector<std::shared_ptr<Module>> modules);
 
   private:
-    std::vector<std::shared_ptr<ProductionModule>> productionModules; //= ModuleCollection.getProductionModules();
-    std::vector<std::shared_ptr<FilterModule>> filterModules;         //= ModuleCollection.getFilterModules();
-    std::vector<std::shared_ptr<AnalysisModule>> analysisModules;     // = ModuleCollection.getAnalysisModules();
+    // std::vector<std::shared_ptr<ProductionModule>> productionModules; //= ModuleCollection.getProductionModules();
+    // std::vector<std::shared_ptr<FilterModule>> filterModules;         //= ModuleCollection.getFilterModules();
+    // std::vector<std::shared_ptr<AnalysisModule>> analysisModules;     // = ModuleCollection.getAnalysisModules();
+    EventBuilder eventBuilder;
+    std::vector<std::shared_ptr<Module>> modules;
+    HistogramOutput histOutput;
+
     TFile *outputRootFile = nullptr;
 
     int numOfEvents = 0;

@@ -25,7 +25,7 @@ class EfficiencyModule : public AnalysisModule
         //Returns the a counter value over the sum of all counters
         double getEfficiency(std::string name) const;
 
-        bool process() override;
+        bool process(std::shared_ptr<Event> event) override;
 
         //Implemented in derrived classes to update counters in a specified way
         virtual void doCounters() = 0; 

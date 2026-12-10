@@ -1,5 +1,5 @@
-#ifndef HISTOGRAMOUTPUTMODULE_HH
-#define HISTOGRAMOUTPUTMODULE_HH
+#ifndef HISTOGRAMOUTPUT_HH
+#define HISTOGRAMOUTPUT_HH
 
 #include "CMSAnalysis/Modules/interface/AnalysisModule.hh"
 #include "CMSAnalysis/Modules/interface/Module.hh"
@@ -14,21 +14,31 @@ class HistogramPrototype;
 class EventInput;
 
 // An AnalysisModule designed to fill histograms into a Root file
-class HistogramOutputModule : public AnalysisModule
+// class HistogramOutput : public AnalysisModule
+class HistogramOutput
 {
   public:
-    void writeObjects(TFile *outFile) override;
-    virtual void initialize() override {}; // Empty function
-    virtual void finalize() override;
-    virtual bool process() override;                             // Fills the histograms
-    void addHistogram(std::shared_ptr<HistogramPrototype> hist); // Adds a HistogramPrototype* to histogram (the vector)
-    virtual void setInput(const EventInput *iInput) override;
-    void addScaleFactor(std::shared_ptr<ScaleFactor> scaleFactor);
-    double eventWeightL(ScaleFactor::SystematicType type = ScaleFactor::SystematicType::Nominal, std::shared_ptr<ScaleFactor> scaleFactorToChange = nullptr) const;
+    void writeObjects(TFile *outFile);
+    // virtual void initialize() override {}; // Empty function
+    //virtual void finalize() override;
+    void finalize();
 
-    virtual std::string getName() override
+    // virtual bool process() override;    
+    bool process();
+    // Fills the histograms
+    void addHistogram(std::shared_ptr<HistogramPrototype> hist); // Adds a HistogramPrototype* to histogram (the vector)
+    // virtual void setInput(const EventInput *iInput) override;
+    void addScaleFactor(std::shared_ptr<ScaleFactor> scaleFactor);
+
+    void setInput(const EventInput* iInput) {input = iInput;}
+    const EventInput* getInput() const {return input;}
+
+
+    double eventWeightL(ScaleFactor::SystematicType type = ScaleFactor::SystematicType::Nominal, std::shared_ptr<ScaleFactor> scaleFactorToChange = nullptr) const;
+  
+    std::string getName() const
     {
-        return "HistogramOutputModule";
+        return "HistogramOutput";
     }
 
   protected:
@@ -64,14 +74,18 @@ class HistogramOutputModule : public AnalysisModule
     void fillHistogram(const std::string &path, const std::string &name, std::vector<double> vectors,
                        double weight = 1.00);
 
+   std::vector<std::string> getFilters() const {return currentFilters;}
+
   private:
     std::string getFilterPath();
+    const EventInput* input = nullptr;
 
     // (path, name) -> TObject *
     std::map<std::tuple<std::string, std::string>, TObject *> objects;
     std::vector<std::shared_ptr<ScaleFactor>> scaleFactors;
 
     std::vector<std::shared_ptr<HistogramPrototype>> histograms;
+    std::vector<std::string> currentFilters;
 
     float total = 0;
 };

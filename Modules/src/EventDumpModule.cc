@@ -21,7 +21,7 @@ EventDumpModule::EventDumpModule(bool iGenSim, bool iReco, int inumOfEvents, std
 }
 
 // update this to remove event parameter
-bool EventDumpModule::process()
+bool EventDumpModule::process(std::shared_ptr<Event> event)
 {
   
   if(counter < numOfEvents || numOfEvents == -1)
@@ -33,7 +33,7 @@ bool EventDumpModule::process()
       std::ofstream my_file;
       if(genSim)
       {
-        auto genParticles = getInput()->getParticles(EventInput::RecoLevel::GenSim, ParticleType::none());
+        auto genParticles = event->getParticles(EventInput::RecoLevel::GenSim, ParticleType::none());
         my_file.open("GenSimEventDump.txt", std::ios::app);
         printGenSimParticleCollection(genParticles, my_file);
         std::cout << "\nAn event was printed"; //command this out after test

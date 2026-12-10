@@ -1,4 +1,4 @@
-#include "CMSAnalysis/Modules/interface/EventModule.hh"
+#include "CMSAnalysis/Modules/interface/EventBuilder.hh"
 
 
 #include <vector>
@@ -33,35 +33,34 @@ static std::chrono::duration<double> time_3 = std::chrono::duration<double>::zer
 
 
 
-EventModule::EventModule():
+EventBuilder::EventBuilder():
     event(nullptr), localInput(&event)
 {
     histMod->setInput(&localInput);
 }
 
-
-void EventModule::addSelector(std::shared_ptr<Selector> selector)
+void EventBuilder::addSelector(std::shared_ptr<Selector> selector)
 {
     selectors.push_back(selector);
 
 
 }
-void EventModule::addScaleFactor(std::shared_ptr<ScaleFactor> scaleFactor)
+void EventBuilder::addScaleFactor(std::shared_ptr<ScaleFactor> scaleFactor)
 {
     scaleFactors.push_back(scaleFactor);
     histMod ->addScaleFactor(scaleFactor);
 }
-void EventModule::addCut(std::shared_ptr<Cut> cut)
+void EventBuilder::addCut(std::shared_ptr<Cut> cut)
 {
     cuts.push_back(cut);
 }
 
-void EventModule::addUncertainty(std::shared_ptr<Uncertainty> uncertainty)
+void EventBuilder::addUncertainty(std::shared_ptr<Uncertainty> uncertainty)
 {
     uncertainties.push_back(uncertainty);
 }
 
-void EventModule::finalize()
+void EventBuilder::finalize()
 {
     for (int i = 0; i < int(cuts.size()); i++) {
         std::cout << "Dependent efficiency of " << typeid(*(cuts[i])).name() << ": " << cuts[i]->getDependentEfficiency() << "\n";
@@ -72,8 +71,7 @@ void EventModule::finalize()
     }
 }
 
-
-bool EventModule::process ()
+bool EventBuilder::process ()
 {
     //auto start_1 = std::chrono::steady_clock::now();
     //std::cout << "Pileup (EventInput): " << getInput()->getNumPileUpInteractions() << std::endl;
@@ -119,10 +117,6 @@ bool EventModule::process ()
     addBasicHistograms(ParticleType::photon(), event.getPhotons(), ParticleType::photon().getName());
     addBasicHistograms(ParticleType::jet(), event.getJets(),  ParticleType::jet().getName());
 
-    //std::cout <<"The number of special events is: " << event.getSpecials().empty();
-
-
-    //std::cout << "\nstart@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@";
    
     try{
         for (auto& [key,value] : event.getSpecials())
@@ -152,22 +146,15 @@ bool EventModule::process ()
     } catch (const std::runtime_error& e) {
         std::cerr << "Exception caught: " << e.what() << std::endl;
     }
-    //   std::cout << "EventModule event input: " << getInput() <<std::endl;
-    //   int dummy;
-    //   std::cin >> dummy;
+
     return true;
 }
 
 
-void EventModule::setInput(const EventInput* input)
-{
-    Module::setInput(input);
-    event.setInput(input);
-    localInput.setEventFile(input);
-}
 
 
-std::function<std::vector<double>(const EventInput*)> EventModule::findNthParticleFunction(int n,
+
+std::function<std::vector<double>(const EventInput*)> EventBuilder::findNthParticleFunction(int n,
             const ParticleType& particleType, EventInput::RecoLevel typeGenSim, double (Particle::* valueFunction)() const) const
 {
     std::function<std::vector<double>(const EventInput*)> NThParticleFunction = [n, particleType, typeGenSim, valueFunction] (const EventInput* input) -> std::vector<double>
@@ -183,7 +170,7 @@ std::function<std::vector<double>(const EventInput*)> EventModule::findNthPartic
 }
 
 
-void EventModule::addBasicHistograms(const ParticleType& particleType, const ParticleCollection<Particle>& particles, std::string name)
+void EventBuilder::addBasicHistograms(const ParticleType& particleType, const ParticleCollection<Particle>& particles, std::string name)
 {
     std::vector<Particle> parts = particles.getParticles();
     int count = 0;
@@ -212,7 +199,7 @@ void EventModule::addBasicHistograms(const ParticleType& particleType, const Par
 
 
 //CollectionHistparams ^^^
-void EventModule::addCountHistograms(const ParticleType& particleType, const std::shared_ptr<ParticleCollection<Particle>> particles, std::string name)
+void EventBuilder::addCountHistograms(const ParticleType& particleType, const std::shared_ptr<ParticleCollection<Particle>> particles, std::string name)
 {
     for (auto params : particleType.getCollectionHists())
     {
@@ -232,8 +219,7 @@ void EventModule::addCountHistograms(const ParticleType& particleType, const std
     }
 }
 
-
-bool EventModule::checkHist(std::string histName) const
+bool EventBuilder::checkHist(std::string histName) const
 {
     bool inMap = false;
     auto it = particleHistograms.find(histName);
@@ -249,7 +235,7 @@ bool EventModule::checkHist(std::string histName) const
     return inMap;
 }
 
-std::string EventModule::getBasicHistogramTitle(int n, std::string particleType, std::string valueName) const
+std::string EventBuilder::getBasicHistogramTitle(int n, std::string particleType, std::string valueName) const
 {
     n++;
     std::string rank = "th Highest ";
@@ -268,13 +254,13 @@ std::string EventModule::getBasicHistogramTitle(int n, std::string particleType,
     return std::to_string(n) + rank + particleType + " " + valueName;
 }
 
-std::string EventModule::getCountHistogramTitle(std::string particleType, std::string valueName) const
+std::string EventBuilder::getCountHistogramTitle(std::string particleType, std::string valueName) const
 {
     return particleType + " " + valueName;
 }
 
 
-void EventModule::clearHistograms()
+void EventBuilder::clearHistograms()
 {
     for (auto& [key,value] : particleHistograms)
     {

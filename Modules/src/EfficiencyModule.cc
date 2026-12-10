@@ -10,7 +10,7 @@ void EfficiencyModule::finalize()
     }
 }
 
-bool EfficiencyModule::process ()
+bool EfficiencyModule::process (std::shared_ptr<Event> event)
 {
     doCounters();
     ++total;
