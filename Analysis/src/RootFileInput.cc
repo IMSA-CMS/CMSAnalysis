@@ -90,15 +90,23 @@ TH1* RootFileInput::getHist(const HistVariable& histType) const
 
 	TH1* response = new TH1F("Hist Clone", hist->GetTitle(), hist->GetXaxis()->GetNbins(), hist->GetXaxis()->GetXmin(), hist->GetXaxis()->GetXmax());
 
-		{
-			response->Add(hist);
-		}
-		//std::cout << "Hist max: " << response->GetMaximum() << std::endl;
-		//std::cout << "Hist Clone Entries: " << response->GetEntries() << std::endl;
+	{
+		response->Add(hist);
+	}
 
-		delete hist;
-		delete file;
-		return response;
+	for (int i = 1; i <= hist->GetXaxis()->GetNbins(); ++i)
+	{
+		if (response->GetBinContent(i) < 0)
+		{
+			response->SetBinContent(i, 0);
+		}
+	}
+	//std::cout << "Hist max: " << response->GetMaximum() << std::endl;
+	//std::cout << "Hist Clone Entries: " << response->GetEntries() << std::endl;
+
+	delete hist;
+	delete file;
+	return response;
 	// }
 }
 

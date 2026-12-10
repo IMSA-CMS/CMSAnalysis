@@ -85,6 +85,7 @@ TH1 *Process::getHist(const HistVariable &histType, bool scaleToExpected) const
     // first MassTarget in the process) std::cout << "Total yield for mass target " << processes.at(0).getMassTarget()
     // << " is " << getYield("processes.at(0).getMassTarget()") << std::endl; std::cout << "Process Databin of " <<
     // newHist->GetName() << " is: " << newHist->GetEntries() << std::endl;
+    newHist->Scale(scale);
     return newHist;
 }
 

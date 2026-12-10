@@ -15,6 +15,7 @@
 #include <boost/algorithm/string/split.hpp>
 #include <boost/unordered_map.hpp>
 #include <cassert>
+// #include <algorithm>
 #include <map>
 #include <memory>
 #include <stdexcept>
@@ -212,16 +213,29 @@ HiggsKansasStateAnalysis::HiggsKansasStateAnalysis() :
                 addSingleProcess(wJetsBackground, bgFilePath, name, histMapper);
             } 
 
-            auto ttBarandMultiBosonBackground = std::make_shared<Process>("t#bar{t}, Multiboson Background", ttbarColor);
+            auto ttBarBackground = std::make_shared<Process>("t#bar{t}", ttbarColor);
+            auto removedTTbar = std::make_shared<Process>("Removed t#bar{t}", ttbarColor);
+            auto multiBosonBackground = std::make_shared<Process>("Multiboson Background", ttbarColor);
+            auto removedMultiboson = std::make_shared<Process>("Removed Multiboson", ttbarColor);
 
-            for (auto name : {"TTTo2L2Nu", "TTToHadronic", "TTToSemiLeptonic", "ttWJets", "ttZJets",
-            "TWZToLL", "TWZToLL", "WGToLNuG", " ST_s-channel", "ST_t-channel_antitop", "ST_t-channel_top", "ST_tW_antitop",
-            "ST_tW_top", "WW", " WWTo2L2Nu", "WWW", "WWZ", "WZ", " WZTo2Q2L", "WZTo3LNu", "WZZ", "ZHToMuMu", "ZHToTauTau", "HZJ_HToWWTo2L2Nu_ZTo2L",
-            "ttHJetToNonbb", "ttHTo2L2Nu", "ttHToEE", "ttHToTauTau", "ZZZ"})
+            for (auto name : {"TTToHadronic", "TTToSemiLeptonic", "ttWJets", "ttZJets",
+                              "TWZToLL", "WGToLNuG", "ST_s-channel", "ST_t-channel_antitop",
+                              "ST_t-channel_top", "ST_tW_antitop", "ST_tW_top", "ttHJetToNonbb",
+                              "ttHToEE", "ttHToTauTau"})
             {
-                addSingleProcess(ttBarandMultiBosonBackground, bgFilePath, name, histMapper);
+                addSingleProcess(ttBarBackground, bgFilePath, name, histMapper);
             }
-            
+            addSingleProcess(removedTTbar, bgFilePath, "ttHTo2L2Nu", histMapper);
+            addSingleProcess(removedTTbar, bgFilePath, "TTTo2L2Nu", histMapper);
+
+            for (auto name : {"WWZ", "ZHToMuMu", "HZJ_HToWWTo2L2Nu_ZTo2L"})
+            {
+                addSingleProcess(multiBosonBackground, bgFilePath, name, histMapper);
+            }
+            for (auto name : {"WW", "WWTo2L2Nu", "WWW", "WZ", "WZTo2Q2L", "WZTo3LNu", "WZZ", "ZZZ", "ZHToTauTau"})
+            {
+                addSingleProcess(removedMultiboson, bgFilePath, name, histMapper);
+            }
 
             auto dyBackground = std::make_shared<Process>("Drell-Yan Background", drellYanBackColor);
 
@@ -250,8 +264,12 @@ HiggsKansasStateAnalysis::HiggsKansasStateAnalysis() :
             processes.push_back(higgsData);
             processes.push_back(qcdBackground);
             processes.push_back(zzBackground);
-            processes.push_back(ttBarandMultiBosonBackground);
+            processes.push_back(ttBarBackground);
+            processes.push_back(removedTTbar);
+            processes.push_back(multiBosonBackground);
+            processes.push_back(removedMultiboson);
             processes.push_back(wJetsBackground);
+            
 
             // for (auto process : processes)
             // {

@@ -34,6 +34,8 @@ class Process
     double getYield(const HistVariable &dataType) const;
     // Returns table format data of all singleProcesses 
     // std::vector<std::vector<std::string>> getData() const;
+    void setScale(double scale) { this->scale = scale; }
+
     void addSystematic(std::shared_ptr<Systematic> systematic);
     std::pair<TH1 *, TH1 *> getSystematicHist(HistVariable histType, bool scaleToExpected = false);
 
@@ -53,6 +55,7 @@ class Process
     MultiSystematic systematics;
     // Fitted plots
     std::vector<std::tuple<HistVariable, std::shared_ptr<SimpleFitFunction>>> plots;
+    double scale = 1;
 };
 
 #endif

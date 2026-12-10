@@ -10,6 +10,9 @@
 class HiggsKansasStateAnalysis : public FullAnalysis
 {
   public:
+//     explicit HiggsKansasStateAnalysis(unsigned backgroundGroup = 0);
+//     // Group 0: normal analysis; group 1: all suspects; children: 2*N, 2*N+1.
+//     static std::vector<std::string> backgroundGroupSamples(unsigned group);
     HiggsKansasStateAnalysis();
     double getBranchingRatio(const std::string &channel) const;
 
